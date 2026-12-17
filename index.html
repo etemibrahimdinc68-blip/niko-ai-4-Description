@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>NİKO 4.0</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101e31;--line:#243a55;--cyan:#55d8ff;--muted:#9db1c8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#142b46,var(--bg) 55%);font:16px system-ui,Arial;color:#eef7ff;min-height:100vh;padding:18px}
+main{max-width:760px;margin:auto}.top{text-align:center;padding:25px 12px}.orb{width:86px;height:86px;border:2px solid var(--cyan);border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;box-shadow:0 0 28px #55d8ff55;font-size:34px;color:var(--cyan)}
+h1{margin:0;font-size:32px;letter-spacing:4px} .sub{color:var(--muted);margin-top:6px}
+.card{background:#101e31eF;border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0;box-shadow:0 10px 35px #0003}
+.status{display:flex;justify-content:space-between;gap:10px;color:var(--muted);font-size:13px}
+#reply{min-height:76px;font-size:18px;line-height:1.5;padding:12px 0}
+button,input,textarea,select{font:inherit;border-radius:12px;border:1px solid var(--line);padding:12px;background:#091727;color:#eef7ff}
+button{cursor:pointer;background:#12324a}button.primary{background:linear-gradient(120deg,#087ca6,#1552a0);border:0;font-weight:700}
+button:active{transform:scale(.98)}.controls{display:flex;gap:9px;flex-wrap:wrap}.controls button{flex:1;min-width:120px}
+input,textarea{width:100%;margin:6px 0}textarea{min-height:75px;resize:vertical}
+.small{font-size:13px;color:var(--muted)}.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+ul{padding-left:22px}li{margin:8px 0;overflow-wrap:anywhere}.note{display:flex;justify-content:space-between;gap:10px}
+@media(max-width:480px){body{padding:10px}.row{flex-direction:column}h1{font-size:27px}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="orb">N</div><h1>NİKO 4.0</h1><div class="sub">Kişisel dijital asistanın</div></header>
+<section class="card">
+ <div class="status"><span id="state">● Sistem hazır</span><span id="clock">--:--:--</span></div>
+ <div id="reply" aria-live="polite">Merhaba. Ben NİKO. Bana yazarak komut verebilirsin.</div>
+ <div class="controls"><button class="primary" id="mic">🎙️ Konuş</button><button id="speak">🔊 Tekrar dinle</button><button id="mute">Sesi kapat</button></div>
+ <p class="small">Mikrofon özelliği tarayıcı desteğine ve HTTPS/izinlere bağlıdır. Yazılı komutlar çevrimdışı çalışır.</p>
+ <div class="row"><input id="command" placeholder="NİKO'ya bir şey yaz..." autocomplete="off"><button class="primary" id="send" style="flex:0 0 auto">Gönder</button></div>
+</section>
+<section class="card"><h3>Hızlı komutlar</h3><div class="controls"><button data-cmd="Saat kaç?">Saat</button><button data-cmd="Bugünün tarihi ne?">Tarih</button><button data-cmd="Yardım">Yardım</button></div><p class="small">Örnek: “25 çarpı 4”, “not al kitap al”, “notlarım”, “internet durumu”.</p></section>
+<section class="card"><h3>Not defteri</h3><textarea id="note" placeholder="Kaydetmek istediğin not..."></textarea><div class="controls"><button class="primary" id="save">Notu kaydet</button><button id="clear">Notları sil</button></div><ul id="notes"></ul></section>
+<section class="card"><h3>Ayarlar</h3><div class="row"><label class="small">Ses hızı<select id="rate"><option value="0.85">Yavaş</option><option value="1" selected>Normal</option><option value="1.15">Hızlı</option></select></label><label class="small">Ses<select id="voice"><option value="">Otomatik Türkçe</option></select></label></div><p class="small">Erkek ses seçeneği cihazında yüklü Türkçe seslere bağlıdır. Bu sayfa kendi başına bulut yapay zekâ hizmeti değildir.</p></section>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);let lastReply="Merhaba. Ben NİKO. Bana yazarak komut verebilirsin.",muted=false,voices=[];
+function say(text){lastReply=text;$("reply").textContent=text;if(!muted&&"speechSynthesis"in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="tr-TR";u.rate=Number($("rate").value)||1;const v=voices.find(x=>x.name===$("voice").value)||voices.find(x=>x.lang.toLowerCase().startsWith("tr"));if(v)u.voice=v;speechSynthesis.speak(u)}}
+function loadVoices(){if(!("speechSynthesis"in window))return;voices=speechSynthesis.getVoices();const s=$("voice");const chosen=s.value;s.innerHTML='<option value="">Otomatik Türkçe</option>';voices.filter(v=>v.lang.toLowerCase().startsWith("tr")).forEach(v=>{const o=document.createElement("option");o.value=v.name;o.textContent=v.name;s.appendChild(o)});s.value=chosen}
+if("speechSynthesis"in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function handle(raw){const t=raw.trim(),q=t.toLocaleLowerCase("tr-TR");if(!t)return;
+if(q.includes("yardım")||q==="help"){say("Saat, tarih, dört işlem, not al, notlarım ve internet durumu komutlarını deneyebilirsin.");return}
+if(q.includes("saat kaç")){say("Saat şu an "+new Date().toLocaleTimeString("tr-TR"));return}
+if(q.includes("tarih")){say("Bugünün tarihi "+new Date().toLocaleDateString("tr-TR",{dateStyle:"long"}));return}
+if(q.includes("internet")){say(navigator.onLine?"İnternet bağlantısı var görünüyor.":"Şu anda çevrimdışısın.");return}
+if(q.startsWith("not al ")){saveNote(t.slice(7));say("Notunu kaydettim.");return}
+if(q==="notlarım"||q==="notlar"){say("Kaydedilmiş "+getNotes().length+" notun var. Not defterinde görebilirsin.");return}
+const math=t.replace(/,/g,".").match(/^\s*(-?\d+(?:\.\d+)?)\s*(\+|topla|artı|eksi|çıkar|çarpı|çarp|x|×|bölü|\/|\*|-)\s*(-?\d+(?:\.\d+)?)\s*$/i);
+if(math){const a=Number(math[1]),op=math[2].toLowerCase(),b=Number(math[3]);let r;if(["+","topla","artı"].includes(op))r=a+b;else if(["-","eksi","çıkar"].includes(op))r=a-b;else if(["*","x","×","çarpı","çarp"].includes(op))r=a*b;else r=b===0?"Sıfıra bölme yapılamaz.":a/b;say(typeof r==="number"?"Sonuç: "+r:r);return}
+say("Bu komutu henüz bilmiyorum. Yardım yazarak deneyebileceğin komutları görebilirsin.");}
+function getNotes(){try{return JSON.parse(localStorage.getItem("niko_notes")||"[]")}catch(e){return []}}
+function saveNote(t){if(!t.trim())return;const a=getNotes();a.push(t.trim());localStorage.setItem("niko_notes",JSON.stringify(a));renderNotes()}
+function renderNotes(){$("notes").innerHTML="";getNotes().forEach((n,i)=>{const li=document.createElement("li");li.textContent=n;$("notes").appendChild(li)})}
+$("send").onclick=()=>{handle($("command").value);$("command").value=""};$("command").addEventListener("keydown",e=>{if(e.key==="Enter")$("send").click()});
+document.querySelectorAll("[data-cmd]").forEach(b=>b.onclick=()=>handle(b.dataset.cmd));
+$("speak").onclick=()=>say(lastReply);$("mute").onclick=()=>{muted=!muted;$("mute").textContent=muted?"Sesi aç":"Sesi kapat";if(muted&&"speechSynthesis"in window)speechSynthesis.cancel()};
+$("save").onclick=()=>{saveNote($("note").value);$("note").value=""};$("clear").onclick=()=>{if(confirm("Bütün notlar silinsin mi?")){localStorage.removeItem("niko_notes");renderNotes()}};
+$("mic").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){say("Bu tarayıcıda ses tanıma desteklenmiyor. Komutunu yazarak kullanabilirsin.");return}try{const r=new SR();r.lang="tr-TR";r.interimResults=false;r.maxAlternatives=1;$("state").textContent="● Seni dinliyorum";r.onresult=e=>{const text=e.results[0][0].transcript;$("command").value=text;handle(text);$("state").textContent="● Sistem hazır"};r.onerror=e=>{$("state").textContent="● Mikrofon: "+e.error;say("Mikrofon kullanılamadı. Tarayıcı iznini ve HTTPS bağlantısını kontrol et.")};r.onend=()=>$("state").textContent="● Sistem hazır";r.start()}catch(e){say("Mikrofon başlatılamadı. Sayfayı HTTPS üzerinden açtığından emin ol.")}};
+function tick(){$("clock").textContent=new Date().toLocaleTimeString("tr-TR");}tick();setInterval(tick,1000);renderNotes();
+})();
+</script>
+</body></html>
